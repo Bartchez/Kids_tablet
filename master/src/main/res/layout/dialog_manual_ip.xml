@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Opcjonalne stałe adresy IP (używane jako zapasowe, gdy autowykrywanie LAN nie znajdzie tabletu). Zostaw puste dla pełnego auto-wykrywania."
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/etIpOliwia"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="14dp"
+        android:hint="IP tabletu Oliwia (np. 192.168.1.50)"
+        android:inputType="textUri"
+        android:singleLine="true" />
+
+    <EditText
+        android:id="@+id/etIpWiktor"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="10dp"
+        android:hint="IP tabletu Wiktor (np. 192.168.1.51)"
+        android:inputType="textUri"
+        android:singleLine="true" />
+</LinearLayout>

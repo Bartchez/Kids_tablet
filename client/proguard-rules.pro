@@ -1,0 +1,2 @@
+-keep class com.bartchez.kidstablet.common.** { *; }
+-keep class android.bluetooth.BluetoothA2dp { *; }

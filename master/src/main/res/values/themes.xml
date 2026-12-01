@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.JeepRearControl" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">@color/bg_car_dark</item>
+        <item name="colorPrimary">@color/surface_button_active</item>
+        <item name="colorOnPrimary">@color/text_primary</item>
+        <item name="android:statusBarColor">@color/surface_topbar</item>
+        <item name="android:navigationBarColor">@color/bg_car_dark</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kids Tablet Agent</string>
+    <string name="device_admin_label">Kids Tablet Agent (Blokada Ekranu)</string>
+    <string name="device_admin_description">Pozwala zdalnie wygaszac ekran tabletu z poziomu panelu sterowania w samochodzie Jeep.</string>
+</resources>

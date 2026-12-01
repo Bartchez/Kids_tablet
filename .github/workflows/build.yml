@@ -1,0 +1,66 @@
+name: Build & Release Kids Tablet APKs
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Master & Client Debug APKs
+        run: gradle :master:assembleDebug :client:assembleDebug --stacktrace
+
+      - name: Copy APKs to output directory
+        run: |
+          mkdir -p build-apks
+          cp master/build/outputs/apk/debug/master-debug.apk build-apks/master-debug.apk
+          cp client/build/outputs/apk/debug/client-debug.apk build-apks/client-debug.apk
+
+      - name: Upload master-debug.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-debug-apk
+          path: build-apks/master-debug.apk
+
+      - name: Upload client-debug.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-debug-apk
+          path: build-apks/client-debug.apk
+
+      - name: Publish latest GitHub Release
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Build (${{ github.sha }})
+          body: |
+            Automatyczna kompilacja z commita `${{ github.sha }}`.
+            - `master-debug.apk` – Jeep Rear Control (radio w samochodzie, Android 8.1+)
+            - `client-debug.apk` – Kids Tablet Agent (tablety Oliwii i Wiktora)
+          make_latest: true
+          files: |
+            build-apks/master-debug.apk
+            build-apks/client-debug.apk
