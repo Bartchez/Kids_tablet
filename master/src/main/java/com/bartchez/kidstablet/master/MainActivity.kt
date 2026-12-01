@@ -17,6 +17,7 @@ import com.bartchez.kidstablet.common.BluetoothDeviceInfo
 import com.bartchez.kidstablet.common.ChildProfile
 import com.bartchez.kidstablet.common.CommandType
 import com.bartchez.kidstablet.common.ControlCommand
+import com.bartchez.kidstablet.common.NetworkLog
 import com.bartchez.kidstablet.master.databinding.ActivityMasterMainBinding
 import com.bartchez.kidstablet.master.databinding.ViewChildColumnBinding
 import com.bartchez.kidstablet.master.network.MasterController
@@ -61,6 +62,18 @@ class MainActivity : AppCompatActivity() {
                 renderChildState(binding.colWiktor, state, controller.wiktorClient)
             }
         }
+
+        lifecycleScope.launch {
+            controller.masterLocalIp.collectLatest { ip ->
+                binding.tvMasterIp.text = "Radio IP: $ip"
+            }
+        }
+
+        lifecycleScope.launch {
+            controller.isScanning.collectLatest { scanning ->
+                binding.btnScanLan.text = if (scanning) "SKAN..." else "SKANUJ"
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -79,9 +92,34 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Wygaszono oba ekrany", Toast.LENGTH_SHORT).show()
         }
 
+        binding.btnScanLan.setOnClickListener {
+            controller.triggerScan()
+            Toast.makeText(this, "Skanowanie sieci Wi-Fi w poszukiwaniu tabletów...", Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnLogs.setOnClickListener {
+            showDiagnosticLogsDialog()
+        }
+
         binding.btnManualIp.setOnClickListener {
             showManualIpDialog()
         }
+    }
+
+    private fun showDiagnosticLogsDialog() {
+        val entries = NetworkLog.entries.value
+        val content = if (entries.isEmpty()) {
+            "Brak wpisów w logu sieciowym."
+        } else {
+            entries.asReversed().joinToString("\n")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Logi sieciowe (IP radia: ${controller.masterLocalIp.value})")
+            .setMessage(content)
+            .setPositiveButton("Skanuj ponownie") { _, _ -> controller.triggerScan() }
+            .setNeutralButton("Wyczyść") { _, _ -> NetworkLog.clear() }
+            .setNegativeButton("Zamknij", null)
+            .show()
     }
 
     private fun setupChildColumn(

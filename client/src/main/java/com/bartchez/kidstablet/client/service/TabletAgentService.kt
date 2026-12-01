@@ -26,6 +26,7 @@ import com.bartchez.kidstablet.client.R
 import com.bartchez.kidstablet.client.control.DeviceController
 import com.bartchez.kidstablet.common.CommandType
 import com.bartchez.kidstablet.common.DiscoveryBeacon
+import com.bartchez.kidstablet.common.NetworkLog
 import com.bartchez.kidstablet.common.ProtocolConstants
 import com.bartchez.kidstablet.common.ProtocolJson
 import com.bartchez.kidstablet.common.WireMessage
@@ -96,9 +97,11 @@ class TabletAgentService : Service() {
         registerSystemReceivers()
 
         startUdpDiscoveryBroadcaster()
+        startUdpProbeResponder()
         registerNsdService()
         startTcpServer()
         startHeartbeatLoop()
+        NetworkLog.log("AGENT", "Start uslugi (profil=${prefs.profile.id}, IP=${getLocalIpv4Address() ?: "brak"})")
 
         updateRuntimeState(
             isRunning = true,
@@ -297,6 +300,46 @@ class TabletAgentService : Service() {
         return result.toList()
     }
 
+    private fun startUdpProbeResponder() {
+        serviceScope.launch {
+            val buffer = ByteArray(1024)
+            while (isActive) {
+                try {
+                    DatagramSocket(null).apply {
+                        reuseAddress = true
+                        broadcast = true
+                        bind(java.net.InetSocketAddress(ProtocolConstants.UDP_DISCOVERY_PORT))
+                    }.use { socket ->
+                        NetworkLog.log("UDP", "Nasluch zapytan odkrywania na porcie ${ProtocolConstants.UDP_DISCOVERY_PORT}")
+                        while (isActive && !socket.isClosed) {
+                            val packet = DatagramPacket(buffer, buffer.size)
+                            socket.receive(packet)
+                            val text = String(packet.data, 0, packet.length, Charsets.UTF_8).trim()
+                            if (text == "KIDS_TABLET_DISCOVER_V1") {
+                                val senderAddr = packet.address ?: continue
+                                val beacon = DiscoveryBeacon(
+                                    profile = prefs.profile.id,
+                                    deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                                    tcpPort = ProtocolConstants.TCP_CONTROL_PORT,
+                                    androidSdkInt = Build.VERSION.SDK_INT,
+                                    timestamp = System.currentTimeMillis()
+                                )
+                                val reply = ProtocolJson.encodeBeacon(beacon).toByteArray(Charsets.UTF_8)
+                                socket.send(
+                                    DatagramPacket(reply, reply.size, senderAddr, ProtocolConstants.UDP_DISCOVERY_PORT)
+                                )
+                                NetworkLog.log("UDP", "Odpowiedziano unicast do radia ${senderAddr.hostAddress}")
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    NetworkLog.log("UDP", "Restart nasluchu probe: ${e.message}")
+                    delay(ProtocolConstants.RECONNECT_INTERVAL_MS)
+                }
+            }
+        }
+    }
+
     // --- NSD (mDNS) REGISTRATION ---
 
     private fun registerNsdService() {
@@ -345,6 +388,7 @@ class TabletAgentService : Service() {
                     }
                     serverSocket = server
                     Log.i(TAG, "TCP control server listening on port ${ProtocolConstants.TCP_CONTROL_PORT}")
+                    NetworkLog.log("TCP", "Serwer nasluchuje na porcie ${ProtocolConstants.TCP_CONTROL_PORT}")
 
                     while (isActive && !server.isClosed) {
                         val clientSocket = server.accept()
@@ -361,6 +405,7 @@ class TabletAgentService : Service() {
     private suspend fun handleMasterConnection(socket: Socket) {
         val remoteIp = socket.inetAddress?.hostAddress ?: "unknown"
         Log.i(TAG, "Master connected from $remoteIp")
+        NetworkLog.log("TCP", "Polaczono z radiem $remoteIp")
         socket.tcpNoDelay = true
         socket.keepAlive = true
 
@@ -449,6 +494,7 @@ class TabletAgentService : Service() {
     private fun getLocalIpv4Address(): String? {
         return runCatching {
             val interfaces = NetworkInterface.getNetworkInterfaces()
+            var fallback: String? = null
             while (interfaces.hasMoreElements()) {
                 val iface = interfaces.nextElement()
                 if (iface.isLoopback || !iface.isUp) continue
@@ -456,11 +502,17 @@ class TabletAgentService : Service() {
                 while (addrs.hasMoreElements()) {
                     val addr = addrs.nextElement()
                     if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                        return@runCatching addr.hostAddress
+                        val ip = addr.hostAddress ?: continue
+                        if (iface.name.startsWith("wlan", ignoreCase = true) ||
+                            iface.name.startsWith("eth", ignoreCase = true)
+                        ) {
+                            return@runCatching ip
+                        }
+                        if (fallback == null) fallback = ip
                     }
                 }
             }
-            null
+            fallback
         }.getOrNull()
     }
 

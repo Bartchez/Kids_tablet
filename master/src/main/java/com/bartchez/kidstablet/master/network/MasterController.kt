@@ -30,9 +30,17 @@ class MasterController(
 
     private val discoveryManager = TabletDiscoveryManager(
         context = context.applicationContext,
-        scope = scope
+        scope = scope,
+        isProfileConnected = { profile -> clientFor(profile).uiState.value.isConnected }
     ) { endpoint ->
         clientFor(endpoint.profile).onEndpointDiscovered(endpoint.host, endpoint.port)
+    }
+
+    val masterLocalIp = discoveryManager.localIp
+    val isScanning = discoveryManager.isScanning
+
+    fun triggerScan() {
+        discoveryManager.triggerImmediateScan()
     }
 
     fun clientFor(profile: ChildProfile): TabletConnectionClient = when (profile) {

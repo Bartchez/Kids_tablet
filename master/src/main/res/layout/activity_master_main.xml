@@ -15,24 +15,38 @@
         android:orientation="horizontal"
         android:paddingHorizontal="14dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="JEEP REAR CONTROL"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="JEEP REAR CONTROL"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMasterIp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Radio IP: ..."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMuteBoth"
             android:layout_width="wrap_content"
             android:layout_height="56dp"
-            android:layout_marginEnd="10dp"
-            android:paddingHorizontal="20dp"
+            android:layout_marginEnd="8dp"
+            android:paddingHorizontal="16dp"
             android:text="WYCISZ OBA"
             android:textColor="@color/text_primary"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="@color/surface_button_danger"
             app:cornerRadius="10dp" />
@@ -41,23 +55,49 @@
             android:id="@+id/btnScreenOffBoth"
             android:layout_width="wrap_content"
             android:layout_height="56dp"
-            android:layout_marginEnd="10dp"
-            android:paddingHorizontal="20dp"
-            android:text="ZGAŚ OBA EKRANY"
+            android:layout_marginEnd="8dp"
+            android:paddingHorizontal="16dp"
+            android:text="ZGAŚ OBA"
             android:textColor="@color/text_primary"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="@color/surface_button_warning"
+            app:cornerRadius="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScanLan"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_marginEnd="8dp"
+            android:paddingHorizontal="14dp"
+            android:text="SKANUJ"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/surface_button_active"
+            app:cornerRadius="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLogs"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_marginEnd="8dp"
+            android:paddingHorizontal="14dp"
+            android:text="LOGI"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/surface_button"
             app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnManualIp"
             android:layout_width="wrap_content"
             android:layout_height="56dp"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="14dp"
             android:text="IP"
             android:textColor="@color/text_primary"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold"
             app:backgroundTint="@color/surface_button"
             app:cornerRadius="10dp" />

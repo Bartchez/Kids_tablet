@@ -18,6 +18,7 @@ import com.bartchez.kidstablet.client.databinding.ActivityClientMainBinding
 import com.bartchez.kidstablet.client.receiver.TabletDeviceAdminReceiver
 import com.bartchez.kidstablet.client.service.TabletAgentService
 import com.bartchez.kidstablet.common.ChildProfile
+import com.bartchez.kidstablet.common.NetworkLog
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -56,6 +57,16 @@ class ClientMainActivity : AppCompatActivity() {
                     binding.tvConnectionStatus.setTextColor(ContextCompat.getColor(this@ClientMainActivity, R.color.status_waiting))
                 }
                 binding.tvLastCommand.text = "Ostatnie zdarzenie: ${state.lastCommandSummary}"
+            }
+        }
+
+        lifecycleScope.launch {
+            NetworkLog.entries.collectLatest { entries ->
+                binding.tvDiagnosticLog.text = if (entries.isEmpty()) {
+                    "Oczekiwanie na zdarzenia sieciowe..."
+                } else {
+                    entries.takeLast(15).asReversed().joinToString("\n")
+                }
             }
         }
     }

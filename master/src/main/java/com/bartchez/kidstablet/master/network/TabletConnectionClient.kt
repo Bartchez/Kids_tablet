@@ -4,6 +4,7 @@ import android.util.Log
 import com.bartchez.kidstablet.common.ChildProfile
 import com.bartchez.kidstablet.common.CommandType
 import com.bartchez.kidstablet.common.ControlCommand
+import com.bartchez.kidstablet.common.NetworkLog
 import com.bartchez.kidstablet.common.ProtocolConstants
 import com.bartchez.kidstablet.common.ProtocolJson
 import com.bartchez.kidstablet.common.TabletStatus
@@ -114,8 +115,8 @@ class TabletConnectionClient(
 
     private fun resolveTargetHost(): String? {
         val manual = manualIpProvider().trim()
-        // Preferuj automatycznie wykryty IP; jesli brak, uzyj recznego IP jako opcji zapasowej
-        return discoveredHost?.takeIf { it.isNotBlank() } ?: manual.takeIf { it.isNotBlank() }
+        // Jesli uzytkownik wpisal reczne IP, uzyj go jako priorytetu; w przeciwnym razie auto-wykryte IP
+        return manual.takeIf { it.isNotBlank() } ?: discoveredHost?.takeIf { it.isNotBlank() }
     }
 
     private suspend fun connectAndRunSession(host: String, port: Int) {
@@ -143,6 +144,7 @@ class TabletConnectionClient(
                 connectionNote = "Połączono ($host)"
             )
             Log.i(TAG, "[${profile.id}] Connected to $host:$port")
+            NetworkLog.log(profile.id, "Polaczono TCP z $host:$port")
 
             // Popros o pelny stan (w tym aplikacje i liste BT)
             sendCommand(ControlCommand(CommandType.REQUEST_STATUS))
@@ -178,6 +180,7 @@ class TabletConnectionClient(
             }
         } catch (e: Exception) {
             Log.w(TAG, "[${profile.id}] Connection error ($host:$port): ${e.message}")
+            NetworkLog.log(profile.id, "Blad polaczenia ($host:$port): ${e.message}")
         } finally {
             currentWriter = null
             runCatching { socket?.close() }
