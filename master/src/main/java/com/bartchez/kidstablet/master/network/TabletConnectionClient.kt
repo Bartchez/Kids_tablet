@@ -158,8 +158,8 @@ class TabletConnectionClient(
                 while (scope.isActive && !socket.isClosed) {
                     val line = reader.readLine() ?: break
                     val msg = ProtocolJson.decodeMessage(line) ?: continue
-                    if (msg.kind == WireMessage.KIND_STATUS && msg.status != null) {
-                        val incoming = msg.status
+                    val incoming = msg.status
+                    if (msg.kind == WireMessage.KIND_STATUS && incoming != null) {
                         val mergedApps = if (incoming.installedApps.isNotEmpty()) {
                             incoming.installedApps
                         } else {

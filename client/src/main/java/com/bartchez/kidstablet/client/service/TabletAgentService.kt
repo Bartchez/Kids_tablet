@@ -377,8 +377,8 @@ class TabletAgentService : Service() {
             while (serviceScope.isActive && !socket.isClosed) {
                 val line = reader.readLine() ?: break
                 val msg = ProtocolJson.decodeMessage(line) ?: continue
-                if (msg.kind == WireMessage.KIND_COMMAND && msg.command != null) {
-                    val cmd = msg.command
+                val cmd = msg.command
+                if (msg.kind == WireMessage.KIND_COMMAND && cmd != null) {
                     if (cmd.type == CommandType.PING) {
                         sendMessage(writer, WireMessage.pong())
                     } else {
