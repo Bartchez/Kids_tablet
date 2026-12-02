@@ -159,21 +159,34 @@ class MainActivity : AppCompatActivity() {
             client.sendCommand(ControlCommand(CommandType.SCREEN_OFF))
         }
 
-        col.btnAppYoutube.setOnClickListener {
-            client.sendCommand(ControlCommand(CommandType.LAUNCH_APP, stringValue = "com.google.android.youtube"))
+        val favoriteButtons = listOf(
+            col.btnAppYoutube,
+            col.btnAppYtKids,
+            col.btnAppNetflix,
+            col.btnAppDisney
+        )
+
+        favoriteButtons.forEachIndexed { slotIndex, button ->
+            button.setOnClickListener {
+                val fav = controller.prefs.getFavoriteApps(profile)[slotIndex]
+                client.sendCommand(ControlCommand(CommandType.LAUNCH_APP, stringValue = fav.packageName))
+                Toast.makeText(
+                    this,
+                    "Uruchamianie ${fav.label} (${profile.displayName})",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            button.setOnLongClickListener {
+                showPickAppForSlotDialog(col, profile, slotIndex, client)
+                true
+            }
         }
 
-        col.btnAppYtKids.setOnClickListener {
-            client.sendCommand(ControlCommand(CommandType.LAUNCH_APP, stringValue = "com.google.android.apps.youtube.kids"))
+        col.btnEditFavorites.setOnClickListener {
+            showEditFavoritesMenuDialog(col, profile, client)
         }
 
-        col.btnAppNetflix.setOnClickListener {
-            client.sendCommand(ControlCommand(CommandType.LAUNCH_APP, stringValue = "com.netflix.mediaclient"))
-        }
-
-        col.btnAppDisney.setOnClickListener {
-            client.sendCommand(ControlCommand(CommandType.LAUNCH_APP, stringValue = "com.disney.disneyplus"))
-        }
+        refreshFavoriteButtons(col, profile)
 
         col.btnAllApps.setOnClickListener {
             val apps = client.uiState.value.status?.installedApps.orEmpty()
@@ -298,6 +311,84 @@ class MainActivity : AppCompatActivity() {
             }
             container.addView(btn)
         }
+    }
+
+    private fun refreshFavoriteButtons(col: ViewChildColumnBinding, profile: ChildProfile) {
+        val favorites = controller.prefs.getFavoriteApps(profile)
+        val buttons = listOf(
+            col.btnAppYoutube,
+            col.btnAppYtKids,
+            col.btnAppNetflix,
+            col.btnAppDisney
+        )
+        buttons.forEachIndexed { index, button ->
+            button.text = favorites[index].label
+        }
+    }
+
+    private fun showEditFavoritesMenuDialog(
+        col: ViewChildColumnBinding,
+        profile: ChildProfile,
+        client: TabletConnectionClient
+    ) {
+        val current = controller.prefs.getFavoriteApps(profile)
+        val slotLabels = current.mapIndexed { idx, app ->
+            "Przycisk ${idx + 1}: ${app.label}"
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Ulubione aplikacje: ${profile.displayName}")
+            .setItems(slotLabels) { _, slotIndex ->
+                showPickAppForSlotDialog(col, profile, slotIndex, client)
+            }
+            .setNeutralButton("Przywróć domyślne") { _, _ ->
+                controller.prefs.resetFavoriteApps(profile)
+                refreshFavoriteButtons(col, profile)
+                Toast.makeText(
+                    this,
+                    "Przywrócono domyślne ulubione (${profile.displayName})",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .setNegativeButton("Zamknij", null)
+            .show()
+    }
+
+    private fun showPickAppForSlotDialog(
+        col: ViewChildColumnBinding,
+        profile: ChildProfile,
+        slotIndex: Int,
+        client: TabletConnectionClient
+    ) {
+        val apps = client.uiState.value.status?.installedApps.orEmpty()
+        if (apps.isEmpty()) {
+            client.sendCommand(ControlCommand(CommandType.REQUEST_STATUS))
+            Toast.makeText(
+                this,
+                "Brak listy aplikacji z tabletu ${profile.displayName}. Najpierw połącz tablet.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val labels = apps.map { app ->
+            if (app.isMediaApp) "★ ${app.label}" else app.label
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Wybierz aplikację dla przycisku ${slotIndex + 1} (${profile.displayName})")
+            .setItems(labels) { _, which ->
+                val selected = apps[which]
+                controller.prefs.setFavoriteApp(profile, slotIndex, selected)
+                refreshFavoriteButtons(col, profile)
+                Toast.makeText(
+                    this,
+                    "Ustawiono ${selected.label} na przycisku ${slotIndex + 1} (${profile.displayName})",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .setNegativeButton("Anuluj", null)
+            .show()
     }
 
     private fun showAllAppsDialog(
