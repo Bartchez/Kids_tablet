@@ -11,6 +11,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
@@ -73,6 +77,8 @@ class TabletAgentService : Service() {
     private var nsdManager: NsdManager? = null
     private var nsdRegistrationListener: NsdManager.RegistrationListener? = null
     private var serverSocket: ServerSocket? = null
+    private var connectivityManager: ConnectivityManager? = null
+    private var wifiNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val activeWriters = CopyOnWriteArrayList<BufferedWriter>()
     private var stateReceiverRegistered = false
@@ -95,6 +101,7 @@ class TabletAgentService : Service() {
         startForegroundCompat()
         acquireLocks()
         registerSystemReceivers()
+        registerWifiNetworkCallback()
 
         startUdpDiscoveryBroadcaster()
         startUdpProbeResponder()
@@ -126,6 +133,7 @@ class TabletAgentService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        unregisterWifiNetworkCallback()
         unregisterSystemReceivers()
         unregisterNsdService()
         runCatching { serverSocket?.close() }
@@ -229,6 +237,47 @@ class TabletAgentService : Service() {
             registerReceiver(systemStateReceiver, filter)
         }
         stateReceiverRegistered = true
+    }
+
+    private fun registerWifiNetworkCallback() {
+        runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            connectivityManager = cm
+            val request = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .build()
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    serviceScope.launch {
+                        delay(800L)
+                        val ip = getLocalIpv4Address() ?: "Brak Wi-Fi"
+                        updateRuntimeState(localIp = ip)
+                        updateNotification()
+                        reregisterNsdService()
+                        NetworkLog.log("WIFI", "Polaczono z Wi-Fi (IP: $ip) - odswiezono rozglaszanie")
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    serviceScope.launch {
+                        delay(500L)
+                        val ip = getLocalIpv4Address() ?: "Brak Wi-Fi"
+                        updateRuntimeState(localIp = ip)
+                        updateNotification()
+                        NetworkLog.log("WIFI", "Utracono Wi-Fi (obecne IP: $ip)")
+                    }
+                }
+            }
+            wifiNetworkCallback = callback
+            cm.registerNetworkCallback(request, callback)
+        }
+    }
+
+    private fun unregisterWifiNetworkCallback() {
+        runCatching {
+            wifiNetworkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
+            wifiNetworkCallback = null
+        }
     }
 
     private fun unregisterSystemReceivers() {
@@ -486,50 +535,4 @@ class TabletAgentService : Service() {
             isRunning = isRunning,
             profileName = profileName,
             localIp = localIp,
-            connectedMasterIp = connectedMasterIp,
-            lastCommandSummary = lastCommandSummary
-        )
-    }
-
-    private fun getLocalIpv4Address(): String? {
-        return runCatching {
-            val interfaces = NetworkInterface.getNetworkInterfaces()
-            var fallback: String? = null
-            while (interfaces.hasMoreElements()) {
-                val iface = interfaces.nextElement()
-                if (iface.isLoopback || !iface.isUp) continue
-                val addrs = iface.inetAddresses
-                while (addrs.hasMoreElements()) {
-                    val addr = addrs.nextElement()
-                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
-                        val ip = addr.hostAddress ?: continue
-                        if (iface.name.startsWith("wlan", ignoreCase = true) ||
-                            iface.name.startsWith("eth", ignoreCase = true)
-                        ) {
-                            return@runCatching ip
-                        }
-                        if (fallback == null) fallback = ip
-                    }
-                }
-            }
-            fallback
-        }.getOrNull()
-    }
-
-    companion object {
-        private const val TAG = "TabletAgentService"
-        private const val CHANNEL_ID = "kids_tablet_agent_channel"
-        private const val NOTIFICATION_ID = 1001
-        const val ACTION_REFRESH_PROFILE = "com.bartchez.kidstablet.client.REFRESH_PROFILE"
-
-        private val _runtimeState = MutableStateFlow(AgentRuntimeState())
-        val runtimeState: StateFlow<AgentRuntimeState> = _runtimeState.asStateFlow()
-
-        fun start(context: Context, refreshProfile: Boolean = false) {
-            val intent = Intent(context, TabletAgentService::class.java).apply {
-                if (refreshProfile) action = ACTION_REFRESH_PROFILE
-            }
-            ContextCompat.startForegroundService(context, intent)
-        }
-    }
-}
+       

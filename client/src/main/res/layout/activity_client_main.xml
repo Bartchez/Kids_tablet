@@ -189,6 +189,15 @@
                 android:backgroundTint="@color/surface_button"
                 android:text="Wyłącz optymalizację baterii (nie usypiaj)"
                 android:textColor="@color/text_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnWifiSettings"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="@color/surface_button"
+                android:text="Ustawienia Wi-Fi (wyłącz losowy MAC pod stałe IP)"
+                android:textColor="@color/text_primary" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton

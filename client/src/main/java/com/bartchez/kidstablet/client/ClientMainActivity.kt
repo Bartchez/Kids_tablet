@@ -140,6 +140,10 @@ class ClientMainActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnWifiSettings.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+        }
+
         binding.btnRestartService.setOnClickListener {
             TabletAgentService.start(this, refreshProfile = true)
         }
